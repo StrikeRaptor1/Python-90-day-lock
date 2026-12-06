@@ -1,56 +1,88 @@
-def load_tasks():
-    tasks = []
+import csv
+from datetime import date
+
+FILE_NAME = "Study_log.csv"
+FIELDNAMES = ["date", "topic", "minutes"]
+def load_studies():
+    studies = []
 
     try:
-        with open("tasks.txt","r",encoding="utf-8") as file:
-            for line in file:
-                task = line.strip()
-                if task:
-                 tasks.append(task)
+        with open(FILE_NAME,"r",newline="",encoding="utf-8") as file:
+            for row in csv.DictReader(file):
+                studies.append({
+                    "date": row["date"],
+                    "topic": row["topic"], 
+                    "minutes":int(row["minutes"]),
+                            })
     except FileNotFoundError:
         return[]
     
-    return tasks                
-def save_tasks(tasks):
-    with open("tasks.txt","w", encoding="utf-8") as file:
-        for task in tasks:
-            file.write(task + "\n")
+    return studies                
+def save_studies(studies):
+    with open(FILE_NAME,"w",newline="",encoding="utf-8") as file:
+        writer = csv.DictWriter(file,fieldnames=FIELDNAMES)
+        writer.writeheader()
+        writer.writerows(studies)
 
-def show_tasks(tasks):
-    if not tasks:
-        print("No tasks saved yet")
+def get_positive_int(prompt):
+    while True:
+        raw = input(prompt).strip()
+        try:
+            value = int(raw)
+            if value > 0:
+                return value
+            print("Please enter a number greater than 0.")
+        except ValueError:
+            print("Invalid Number. Try Again.")
+
+
+def show_studies(studies):
+    if not studies:
+        print("No studies saved yet")
         return
 
-    print("Your study tasks:")
-    for number, task in enumerate(tasks, start=1):
-        print(f"{number}.{task}")
+    print("Your studying tasks:")
+    for number, study in enumerate(studies, start=1):
+        print(f"{number}. [{study['date']}] {study['topic']} - {study['minutes']} min")
+def show_summary(studies):
+    total_minutes = sum(s["minutes"] for s in studies)
+    print(f"Total sessions: {len(studies)}")
+    print(f"Total hours: {total_minutes / 60:.2f}")
 
 def main():
-    tasks = load_tasks()
-
+    studies= load_studies()
 
     while True:
         print("\nStudy Task Tracker")
-        print("1. Add a task")
-        print("2. Show tasks")
-        print("3. Quit")
+        print("1. Add a Topic")
+        print("2. Show topics")
+        print("3. Total Study Time")
+        print("4. Quit")
 
         choice = input("Choose an option: ").strip()
         if choice == "1":
-            task = input("Enter a study task:").strip()
-            if task:
-                tasks.append(task)
-                save_tasks(tasks)
-                print("Task Saved.")
-            else:
-                print("A task cannot be empty.")
+            topic = input("Enter a study topic:").strip()
+            if topic:
+                minutes = get_positive_int("Minutes studied: ")
+                studies.append({
+                "date": date.today().isoformat(),
+                "topic": topic,
+                "minutes": minutes,
+    })
+                save_studies(studies)
+                print("Session saved.")
         elif choice == "2":
-            show_tasks(tasks)
+                show_studies(studies)
+            
         elif choice == "3":
+             show_summary(studies)  
+        elif choice == "4":
             print("Goodbye.")
-            break    
+            break
         else:
-            print("Choose 1,2 or 3.")
+            print("Choose 1,2,3 or 4.")
+
+    
 
 if __name__ == "__main__":
     main()
